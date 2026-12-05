@@ -52,8 +52,9 @@ public class FFmpegDispatcher {
                         .redirectError(ProcessBuilder.Redirect.DISCARD)
                         .start();
 
-                process.onExit().join();
+                // read before waiting, a full pipe would otherwise stop ffmpeg from ever exiting
                 String output = new String(process.getInputStream().readAllBytes());
+                process.waitFor();
 
                 if (customPathState == CustomFFmpegPathState.CHECKING) {
                     customPathState = CustomFFmpegPathState.FOUND;
