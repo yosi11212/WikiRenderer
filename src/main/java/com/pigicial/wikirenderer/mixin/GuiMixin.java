@@ -1,5 +1,6 @@
 package com.pigicial.wikirenderer.mixin;
 
+import com.pigicial.wikirenderer.render.area.live.LiveAreaRecorder;
 import com.pigicial.wikirenderer.screen.ScreenSchedulerAndSaver;
 import com.pigicial.wikirenderer.screen.owo.base.BaseOwoScreen;
 import net.minecraft.CrashReport;
@@ -59,5 +60,11 @@ public class GuiMixin {
 
             this.screensToDispose.clear();
         }
+    }
+
+    // the same point in a frame that render screens draw their previews from, so area renders work here without one
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void captureLiveRecordingFrame(CallbackInfo ci) {
+        LiveAreaRecorder.onFrame();
     }
 }

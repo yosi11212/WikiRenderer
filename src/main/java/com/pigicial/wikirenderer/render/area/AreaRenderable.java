@@ -15,6 +15,7 @@ import com.pigicial.wikirenderer.render.area.bounds.SingleCuboidMeshBounds;
 import com.pigicial.wikirenderer.render.area.bounds.chunk.ChunkScanResult;
 import com.pigicial.wikirenderer.render.area.bounds.chunk.HorizontalMiniChunk;
 import com.pigicial.wikirenderer.render.area.bounds.chunk.MiniChunkScanner;
+import com.pigicial.wikirenderer.render.area.live.LiveAreaRecorder;
 import com.pigicial.wikirenderer.render.entity.EntityCloner;
 import com.pigicial.wikirenderer.render.entity.EntityRenderBoundsUtil;
 import com.pigicial.wikirenderer.render.entity.EntityVertexBounds;
@@ -219,6 +220,11 @@ public class AreaRenderable extends DefaultRenderable<AreaPropertyBundle> implem
         WikiRenderer.inAreaRenderDraw = false;
     }
 
+    public void reloadEntities() {
+        this.entitiesLoaded = false;
+        this.entitiesFrozen = false;
+    }
+
     private void refreshEntities() {
         if (this.getProperties().entityRefreshMode == AreaEntityRefreshMode.NOT_REFRESHING_AND_FROZEN && entitiesLoaded) {
             if (!this.entitiesFrozen) {
@@ -269,6 +275,7 @@ public class AreaRenderable extends DefaultRenderable<AreaPropertyBundle> implem
 
                 return false;
             });
+            this.entities = LiveAreaRecorder.includeEntitiesLeavingArea(this, this.entities);
         }
 
         this.entities.removeIf(Entity::isRemoved);

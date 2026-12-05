@@ -121,6 +121,10 @@ public class FFmpegDispatcher {
     }
 
     public static CompletableFuture<File> exportAnimation(ExportPathSpec target, Path sourcePath, AnimationFormat format, AnimationHandler handler, @Nullable String cropFilter) {
+        return exportAnimation(target, sourcePath, format, GlobalProperties.get().exportFramerate.get(), handler, cropFilter, List.of());
+    }
+
+    public static CompletableFuture<File> exportAnimation(ExportPathSpec target, Path sourcePath, AnimationFormat format, int framerate, @Nullable AnimationHandler handler, @Nullable String cropFilter, List<String> extraArguments) {
         File exportDirectory = target.resolveOffset().toFile();
         if (exportDirectory.mkdirs()) {
             WikiRenderer.LOGGER.info("Made export directory {}", exportDirectory);
@@ -133,7 +137,7 @@ public class FFmpegDispatcher {
                 "-threads",
                 String.valueOf(Math.max(1, Runtime.getRuntime().availableProcessors())),
                 "-f", "image2",
-                "-framerate", String.valueOf(GlobalProperties.get().exportFramerate.get()),
+                "-framerate", String.valueOf(framerate),
                 "-i", "seq_%d.png"
         }));
 
@@ -152,6 +156,8 @@ public class FFmpegDispatcher {
         if (format.ffmpegArguments.length != 0) {
             args.addAll(Arrays.asList(format.ffmpegArguments));
         }
+
+        args.addAll(extraArguments);
 
         File animationFile = target.resolveFile(format.extension);
         args.add(animationFile.getAbsolutePath());
@@ -184,8 +190,8 @@ public class FFmpegDispatcher {
         }
     }
 
-    public static void parseFFmpegProgress(AnimationHandler handler, String line) {
-        if (line.contains("frame=") && line.contains("fps=")) {
+    public static void parseFFmpegProgress(@Nullable AnimationHandler handler, String line) {
+        if (handler != null && line.contains("frame=") && line.contains("fps=")) {
             try {
                 String frame = extractValue(line, "frame=");
                 String fps = extractValue(line, "fps=");

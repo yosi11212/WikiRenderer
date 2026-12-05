@@ -13,6 +13,7 @@ import com.pigicial.wikirenderer.property.config.WikiRendererConfigs;
 import com.pigicial.wikirenderer.render.DefaultRenderable;
 import com.pigicial.wikirenderer.render.Renderable;
 import com.pigicial.wikirenderer.render.TickingRenderable;
+import com.pigicial.wikirenderer.render.area.live.LiveAreaRecorder;
 import com.pigicial.wikirenderer.render.area.AreaRenderable;
 import com.pigicial.wikirenderer.render.area.side_view.MinimapCalibratorData;
 import com.pigicial.wikirenderer.render.batch.BatchPropertyBundle;
@@ -397,6 +398,17 @@ public class RenderScreen extends BaseOwoScreen<FlowLayout> {
         return true;
     }
 
+    private void buildLiveRecordingControls() {
+        try (WikiRendererUI.RowBuilder builder = WikiRendererUI.autoNewLineRow(rightColumn)) {
+            builder.row.child(WikiRendererUI.button(Translate.gui("record_live"), _ -> {
+                if (WikiRenderer.currentAnimationHandler == null && LiveAreaRecorder.start(this)) {
+                    this.onClose();
+                }
+            }));
+        }
+        WikiRendererUI.text(rightColumn, "record_live_hint", 5);
+    }
+
     private void buildAnimationSection() {
         if (ShaderCheck.isUsingShaders()) {
             // they don't work due to LevelRendererMixin skipping the world render from skipWorldRender
@@ -456,9 +468,15 @@ public class RenderScreen extends BaseOwoScreen<FlowLayout> {
             }
             WikiRendererUI.intPercentageControl(this, rightColumn, globalProperties.gifskiQuality, "gifski_quality");
             WikiRendererUI.booleanControl(rightColumn, globalProperties.saveIndividualFrames, "save_individual_frames");
+            if (renderable instanceof AreaRenderable) {
+                this.buildLiveRecordingControls();
+            }
         } else {
             if (!buildFFmpegLoadingOrRequirementsSections()) {
                 return;
+            }
+            if (renderable instanceof AreaRenderable) {
+                this.buildLiveRecordingControls();
             }
         }
 

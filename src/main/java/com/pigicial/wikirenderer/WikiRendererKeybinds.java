@@ -7,6 +7,7 @@ import com.pigicial.wikirenderer.mixin.access.AbstractContainerScreenAccessor;
 import com.pigicial.wikirenderer.mixin.access.CreativeModeInventoryScreenAccessor;
 import com.pigicial.wikirenderer.property.GlobalProperties;
 import com.pigicial.wikirenderer.render.area.AreaSelectionHelper;
+import com.pigicial.wikirenderer.render.area.live.LiveAreaRecorder;
 import com.pigicial.wikirenderer.render.item.ItemRenderable;
 import com.pigicial.wikirenderer.render.item.TooltipRenderable;
 import com.pigicial.wikirenderer.render.screen.ContainerScreenRenderable;
@@ -48,6 +49,8 @@ public class WikiRendererKeybinds {
     public static final KeyMapping KEYBIND_RENDER_INVENTORY = new KeyMapping("key.wikirenderer.render_inventory", InputConstants.KEY_SEMICOLON, CATEGORY);
     public static final KeyMapping KEYBIND_BATCH_RENDER_INVENTORY_ITEMS = new KeyMapping("key.wikirenderer.batch_render_inventory", InputConstants.KEY_K, CATEGORY);
 
+    public static final KeyMapping KEYBIND_LIVE_RECORDING = new KeyMapping("key.wikirenderer.live_recording", InputConstants.KEY_N, CATEGORY);
+
     public static void registerKeyBinds() {
         KeyMappingHelper.registerKeyMapping(KEYBIND_SELECT_AREA);
         KeyMappingHelper.registerKeyMapping(KEYBIND_SELECT_AREA_EXPAND);
@@ -57,8 +60,18 @@ public class WikiRendererKeybinds {
         KeyMappingHelper.registerKeyMapping(KEYBIND_BATCH_RENDER_INVENTORY_ITEMS);
         KeyMappingHelper.registerKeyMapping(KEYBIND_RENDER_INVENTORY);
 
+        KeyMappingHelper.registerKeyMapping(KEYBIND_LIVE_RECORDING);
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player == null) return;
+            if (client.player == null) {
+                LiveAreaRecorder.stop();
+                return;
+            }
+
+            if (KEYBIND_LIVE_RECORDING.consumeClick()) {
+                LiveAreaRecorder.toggle();
+                return;
+            }
 
             if (KEYBIND_SELECT_AREA.consumeClick()) {
                 if (client.player.isShiftKeyDown()) {

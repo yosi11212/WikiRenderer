@@ -5,6 +5,7 @@ import com.pigicial.wikirenderer.property.GlobalProperties;
 import com.pigicial.wikirenderer.render.export.ExportPathSpec;
 import com.pigicial.wikirenderer.render.export.FileIO;
 import com.pigicial.wikirenderer.render.export.animation.AnimationHandler;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.*;
 import java.nio.file.DirectoryStream;
@@ -93,6 +94,10 @@ public class GifskiDispatcher {
     }
 
     public static CompletableFuture<File> exportAnimation(ExportPathSpec target, Path sourcePath, AnimationHandler handler) {
+        return exportAnimation(target, sourcePath, GlobalProperties.get().exportFramerate.get(), handler);
+    }
+
+    public static CompletableFuture<File> exportAnimation(ExportPathSpec target, Path sourcePath, int framerate, @Nullable AnimationHandler handler) {
         File exportDirectory = target.resolveOffset().toFile();
         if (exportDirectory.mkdirs()) {
             WikiRenderer.LOGGER.info("Made export directory {}", exportDirectory);
@@ -107,7 +112,7 @@ public class GifskiDispatcher {
         List<String> args = new ArrayList<>(List.of(new String[]{
                 gifskiPath,
                 "-o", animationFile.getAbsolutePath(),
-                "--fps", String.valueOf(globalProperties.exportFramerate.get()),
+                "--fps", String.valueOf(framerate),
                 "--quality", String.valueOf(globalProperties.gifskiQuality.get()),
         }));
 
@@ -160,7 +165,7 @@ public class GifskiDispatcher {
     }
 
     private static void parseGifskiProgress(AnimationHandler handler, String line) {
-        if (line.contains("Frame ")) {
+        if (handler != null && line.contains("Frame ")) {
             Matcher matcher = FRAME_PATTERN.matcher(line);
             if (matcher.find()) {
                 String frame = matcher.group(1);

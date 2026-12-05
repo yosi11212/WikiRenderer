@@ -1,5 +1,6 @@
 package com.pigicial.wikirenderer.mixin.world;
 
+import com.pigicial.wikirenderer.render.area.live.LiveAreaRecorder;
 import com.pigicial.wikirenderer.screen.RenderScreen;
 import com.pigicial.wikirenderer.util.compatibility.EntityCullingCheck;
 import dev.tr7zw.entityculling.EntityCullingModBase;
@@ -23,7 +24,7 @@ public class EntityCullingBypassMixin {
     // fixes the entity culling mod causing out-of-view entities to not tick, which breaks how entities can look in area renders
     @Inject(method = "tickNonPassenger", at = @At("HEAD"))
     public void wikirenderer$forceTickDuringGui(Entity entity, CallbackInfo ci) {
-        if (Minecraft.getInstance().gui.screen() instanceof RenderScreen && EntityCullingCheck.isUsingEntityCulling()) {
+        if ((Minecraft.getInstance().gui.screen() instanceof RenderScreen || LiveAreaRecorder.isActive()) && EntityCullingCheck.isUsingEntityCulling()) {
             savedTickCulling = EntityCullingModBase.instance.config.tickCulling;
             EntityCullingModBase.instance.config.tickCulling = false;
         }

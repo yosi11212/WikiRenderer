@@ -1,5 +1,6 @@
 package com.pigicial.wikirenderer.screen;
 
+import com.pigicial.wikirenderer.render.area.live.LiveAreaRecorder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -40,6 +41,8 @@ public class ScreenSchedulerAndSaver {
     }
 
     public static void openScheduledScreen() {
+        LiveAreaRecorder.stop();
+
         if (SAVED_SCREEN != null && SAVED_SCREEN != SCHEDULED_SCREEN) {
             SAVED_SCREEN.removed();
             SAVED_SCREEN = null;

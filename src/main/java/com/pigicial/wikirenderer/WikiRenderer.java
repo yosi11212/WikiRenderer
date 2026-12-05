@@ -8,6 +8,7 @@ import com.pigicial.wikirenderer.command.WikiRendererCommand;
 import com.pigicial.wikirenderer.render.OrthographicSort;
 import com.pigicial.wikirenderer.render.area.AreaSelectionHelper;
 import com.pigicial.wikirenderer.render.area.MeshWorldOverrides;
+import com.pigicial.wikirenderer.render.area.live.LiveAreaRecorder;
 import com.pigicial.wikirenderer.render.export.CustomRenderPipelines;
 import com.pigicial.wikirenderer.render.export.FileIO;
 import com.pigicial.wikirenderer.render.export.animation.AnimationHandler;
@@ -35,6 +36,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Lightmap;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import org.joml.Matrix4f;
@@ -101,6 +103,13 @@ public class WikiRenderer implements ClientModInitializer {
 
         Identifier hudId = Identifier.fromNamespaceAndPath(MOD_ID, "hud");
         Hud.add(hudId, () -> UIContainers.verticalFlow(Sizing.content(), Sizing.content()).positioning(Positioning.absolute(20, 20)));
+
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "live_recording"), (graphics, _) -> {
+            Component status = LiveAreaRecorder.getStatusText();
+            if (status != null) {
+                graphics.text(Minecraft.getInstance().font, status, 6, 6, 0xFFFF5555);
+            }
+        });
 
         HudElementRegistry.addLast(hudId, (_, _) -> {
             Minecraft client = Minecraft.getInstance();
