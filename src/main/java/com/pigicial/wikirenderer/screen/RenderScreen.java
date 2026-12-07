@@ -475,6 +475,9 @@ public class RenderScreen extends BaseOwoScreen<FlowLayout> {
             if (!buildFFmpegLoadingOrRequirementsSections()) {
                 return;
             }
+            if (globalProperties.animationFormat == AnimationFormat.WEBP) {
+                WikiRendererUI.booleanControl(rightColumn, globalProperties.losslessWebp, "lossless_webp");
+            }
             if (renderable instanceof AreaRenderable) {
                 this.buildLiveRecordingControls();
             }

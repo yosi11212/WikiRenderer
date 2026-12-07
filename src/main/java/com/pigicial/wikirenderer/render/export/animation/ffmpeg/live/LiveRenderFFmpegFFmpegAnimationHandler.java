@@ -20,7 +20,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -128,9 +127,7 @@ public final class LiveRenderFFmpegFFmpegAnimationHandler extends FFmpegAnimatio
             args.add(cropFilter);
         }
 
-        if (format.ffmpegArguments.length != 0) {
-            args.addAll(Arrays.asList(format.ffmpegArguments));
-        }
+        args.addAll(format.getFFmpegArguments());
 
         args.add(animationFile.getAbsolutePath());
 

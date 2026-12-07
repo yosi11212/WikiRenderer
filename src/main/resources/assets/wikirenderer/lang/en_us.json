@@ -3,6 +3,8 @@
   "key.wikirenderer.area_select": "Select Area",
   "key.wikirenderer.live_recording": "Start/Stop Live Area Recording",
   "gui.wikirenderer.record_live": "Record Live",
+  "gui.wikirenderer.lossless_webp": "Lossless WebP",
+  "gui.wikirenderer.lossless_webp.tooltip": "Keeps every pixel as rendered, at the cost of a larger file.",
   "gui.wikirenderer.crop_to_blocks_only": "Crop To Blocks Only",
   "gui.wikirenderer.crop_to_blocks_only.tooltip": "Sizes cropped exports to the blocks alone. Entities and particles reaching past them get cut off.",
   "gui.wikirenderer.record_live_hint": "Closes this menu and records the area while you play, in the format selected above.",

@@ -352,7 +352,7 @@ public class LiveAreaRecorder {
                     if (current.format == AnimationFormat.GIF) {
                         return GifskiDispatcher.exportAnimation(target, current.framesFolder, current.framerate, null);
                     }
-                    return FFmpegDispatcher.exportAnimation(target, current.framesFolder, current.format, current.framerate, null, encodingFilter(current), encodingArguments(current));
+                    return FFmpegDispatcher.exportAnimation(target, current.framesFolder, current.format, current.framerate, null, encodingFilter(current));
                 }, current.writer)
                 .whenComplete((file, error) -> Minecraft.getInstance().execute(() -> {
                     saving = false;
@@ -365,11 +365,6 @@ public class LiveAreaRecorder {
     @Nullable
     private static String encodingFilter(Session current) {
         return current.format == AnimationFormat.MP4 ? "pad=ceil(iw/2)*2:ceil(ih/2)*2" : null;
-    }
-
-    // lossy webp smears pixel art, particularly small particles
-    private static List<String> encodingArguments(Session current) {
-        return current.format == AnimationFormat.WEBP ? List.of("-lossless", "1") : List.of();
     }
 
     // one crop shared by all frames, so the picture does not jitter as things move

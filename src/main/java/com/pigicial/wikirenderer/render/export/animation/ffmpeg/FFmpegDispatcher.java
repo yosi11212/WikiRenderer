@@ -15,7 +15,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -121,10 +120,10 @@ public class FFmpegDispatcher {
     }
 
     public static CompletableFuture<File> exportAnimation(ExportPathSpec target, Path sourcePath, AnimationFormat format, AnimationHandler handler, @Nullable String cropFilter) {
-        return exportAnimation(target, sourcePath, format, GlobalProperties.get().exportFramerate.get(), handler, cropFilter, List.of());
+        return exportAnimation(target, sourcePath, format, GlobalProperties.get().exportFramerate.get(), handler, cropFilter);
     }
 
-    public static CompletableFuture<File> exportAnimation(ExportPathSpec target, Path sourcePath, AnimationFormat format, int framerate, @Nullable AnimationHandler handler, @Nullable String cropFilter, List<String> extraArguments) {
+    public static CompletableFuture<File> exportAnimation(ExportPathSpec target, Path sourcePath, AnimationFormat format, int framerate, @Nullable AnimationHandler handler, @Nullable String cropFilter) {
         File exportDirectory = target.resolveOffset().toFile();
         if (exportDirectory.mkdirs()) {
             WikiRenderer.LOGGER.info("Made export directory {}", exportDirectory);
@@ -153,11 +152,7 @@ public class FFmpegDispatcher {
             args.add(cropFilter);
         }
 
-        if (format.ffmpegArguments.length != 0) {
-            args.addAll(Arrays.asList(format.ffmpegArguments));
-        }
-
-        args.addAll(extraArguments);
+        args.addAll(format.getFFmpegArguments());
 
         File animationFile = target.resolveFile(format.extension);
         args.add(animationFile.getAbsolutePath());

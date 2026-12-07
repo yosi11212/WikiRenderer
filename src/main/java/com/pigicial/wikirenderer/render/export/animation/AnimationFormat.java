@@ -1,5 +1,11 @@
 package com.pigicial.wikirenderer.render.export.animation;
 
+import com.pigicial.wikirenderer.property.GlobalProperties;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 public enum AnimationFormat {
     GIF("gif", new String[]{"-plays", "0"}),
     MP4("mp4", new String[]{"-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p"}),
@@ -13,6 +19,15 @@ public enum AnimationFormat {
     AnimationFormat(String extension, String[] ffmpegArguments) {
         this.extension = extension;
         this.ffmpegArguments = ffmpegArguments;
+    }
+
+    public List<String> getFFmpegArguments() {
+        List<String> arguments = new ArrayList<>(Arrays.asList(ffmpegArguments));
+        if (this == WEBP && GlobalProperties.get().losslessWebp.get()) {
+            arguments.add("-lossless");
+            arguments.add("1");
+        }
+        return arguments;
     }
 
     public AnimationFormat next() {
