@@ -128,6 +128,10 @@ public class RenderableDispatcher {
         RenderableDispatcher.drawIntoActiveFramebuffer(DrawType.EXPORT, renderScreen, renderable, aspectRatio, tickDelta, timeSinceCreationMs, null);
         WikiRenderer.mainTargetOverride = null;
 
+        if (renderable instanceof AreaRenderable areaRenderable && WikiRenderer.currentAnimationHandler != null) {
+            areaRenderable.trackBlockCrop(renderScreen, tickDelta, timeSinceCreationMs, size);
+        }
+
         // Release depth attachment and FBO to save on VRAM - we only need
         // the color attachment texture to later turn into an image
         GpuTexture texture = RenderableDispatcher.cloneColorAttachment(target);
@@ -140,6 +144,11 @@ public class RenderableDispatcher {
     }
 
     public static CompletableFuture<NativeImage> drawIntoImage(RenderScreen renderScreen, Renderable<?> renderable, float tickDelta, long timeSinceCreationMs, int size, int targetSize, int iterationIndex, boolean crop, Consumer<MinimapCalibratorData> calibrationDataCallback) {
+        boolean blocksOnlyCrop = crop && renderable instanceof AreaRenderable areaRenderable && areaRenderable.cropsToBlocksOnly();
+        CompletableFuture<CropData> blockCrop = blocksOnlyCrop
+                ? ((AreaRenderable) renderable).measureBlockCrop(renderScreen, tickDelta, timeSinceCreationMs, size)
+                : CompletableFuture.completedFuture(null);
+
         GpuTexture texture = drawIntoTexture(renderScreen, renderable, tickDelta, timeSinceCreationMs, size);
         CompletableFuture<NativeImage> image = copyTextureIntoImage(texture).handle((i, t) -> {
             texture.close();
@@ -165,8 +174,8 @@ public class RenderableDispatcher {
 
         if (crop) {
             // resize image to target height by regenerating it with an increased size
-            image = image.thenApply(uncropped -> {
-                CropData cropData = ImageCropper.getCropData(uncropped);
+            image = image.thenCombine(blockCrop, (uncropped, blocks) -> {
+                CropData cropData = blocks != null ? blocks : ImageCropper.getCropData(uncropped);
                 NativeImage cropped = ImageCropper.cropTransparentAndCloseSource(uncropped, cropData);
                 // uncropped no longer valid by this point
 
@@ -213,8 +222,9 @@ public class RenderableDispatcher {
                     return CompletableFuture.completedFuture(croppedImage);
                 } else {
                     croppedImage.close();
-                    return drawIntoImage(renderScreen, renderable, tickDelta, timeSinceCreationMs, newSize, targetSize, iterationIndex + 1, true, null)
-                            .thenApply(ImageCropper::cropTransparentAndCloseSource);
+                    CompletableFuture<NativeImage> rescaled = drawIntoImage(renderScreen, renderable, tickDelta, timeSinceCreationMs, newSize, targetSize, iterationIndex + 1, true, null);
+                    // trimming again would undo a blocks-only crop's decision to keep empty space
+                    return blocksOnlyCrop ? rescaled : rescaled.thenApply(ImageCropper::cropTransparentAndCloseSource);
                 }
             });
         }

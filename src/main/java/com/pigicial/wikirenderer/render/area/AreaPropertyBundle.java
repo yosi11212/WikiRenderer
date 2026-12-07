@@ -71,6 +71,7 @@ public class AreaPropertyBundle extends DefaultCroppablePropertyBundle implement
     public final Property<Boolean> showMeshExpansionControls = Property.of(false);
 
     public final Property<Boolean> freezeBlocks = Property.of(false);
+    public final Property<Boolean> cropToBlocksOnly = Property.of(false);
     public final Property<Boolean> hideMesh = Property.of(false);
     public final Property<Boolean> hideFluids = Property.of(false);
     public final Property<Boolean> hideBeaconBeams = Property.of(false);
@@ -321,6 +322,7 @@ public class AreaPropertyBundle extends DefaultCroppablePropertyBundle implement
             this.hideFluids.futureListen(screen, (_, _) -> mesh.scheduleRebuild(true));
             WikiRendererUI.booleanControl(container, this.hideBeaconBeams, "hide_beacon_beams");
             WikiRendererUI.booleanControl(container, this.freezeBlocks, "freeze_blocks");
+            WikiRendererUI.booleanControl(container, this.cropToBlocksOnly, "crop_to_blocks_only");
         }
 
         WikiRendererUI.text(container, "entity_visibility_overrides", 10);

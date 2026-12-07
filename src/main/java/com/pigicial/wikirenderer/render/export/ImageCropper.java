@@ -2,8 +2,10 @@ package com.pigicial.wikirenderer.render.export;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.pigicial.wikirenderer.render.Renderable;
+import com.pigicial.wikirenderer.render.area.AreaRenderable;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -60,6 +62,19 @@ public class ImageCropper {
             return null;
         }
 
+        CropData blockCrop = getBlockCrop(renderable);
+        return blockCrop != null ? blockCrop : union(dataList);
+    }
+
+    @Nullable
+    private static CropData getBlockCrop(Renderable<?> renderable) {
+        return renderable instanceof AreaRenderable area ? area.getAnimationBlockCrop() : null;
+    }
+
+    @Nullable
+    public static CropData union(List<CropData> dataList) {
+        if (dataList.isEmpty()) return null;
+
         int minX = dataList.stream().mapToInt(CropData::minX).min().orElseThrow();
         int maxX = dataList.stream().mapToInt(CropData::maxX).max().orElseThrow();
         int minY = dataList.stream().mapToInt(CropData::minY).min().orElseThrow();
@@ -68,6 +83,10 @@ public class ImageCropper {
     }
 
     public static String getFFmpegCropSize(Renderable<?> renderable, List<CropData> dataList) {
+        CropData blockCrop = getBlockCrop(renderable);
+        if (blockCrop != null) {
+            dataList = new ArrayList<>(List.of(blockCrop));
+        }
         dataList.removeIf(Objects::isNull);
         if (!renderable.shouldCropForFFmpeg() || dataList.isEmpty()) {
             return "";

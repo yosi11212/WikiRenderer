@@ -1,6 +1,7 @@
 package com.pigicial.wikirenderer.render.area;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.brigadier.context.CommandContext;
 import com.pigicial.wikirenderer.WikiRenderer;
 import com.pigicial.wikirenderer.mixin.access.GameRendererAccessor;
@@ -20,7 +21,9 @@ import com.pigicial.wikirenderer.render.entity.EntityCloner;
 import com.pigicial.wikirenderer.render.entity.EntityRenderBoundsUtil;
 import com.pigicial.wikirenderer.render.entity.EntityVertexBounds;
 import com.pigicial.wikirenderer.render.entity.options.EntityTypeSpecificOverrides;
+import com.pigicial.wikirenderer.render.export.CropData;
 import com.pigicial.wikirenderer.render.export.ExportPathSpec;
+import com.pigicial.wikirenderer.render.export.ImageCropper;
 import com.pigicial.wikirenderer.render.export.RenderableDispatcher;
 import com.pigicial.wikirenderer.render.export.animation.AnimationHandler;
 import com.pigicial.wikirenderer.render.item.AnimationTimingsProvider;
@@ -59,6 +62,8 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4fStack;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -83,6 +88,10 @@ public class AreaRenderable extends DefaultRenderable<AreaPropertyBundle> implem
     public @Nullable EntityTypeSpecificOverrides<?> renderStateOverrides = null;
 
     private List<Integer> lastSeenEntityAnimationTimings = null;
+
+    private boolean drawingBlocksOnly = false;
+    // blocks-only crops of the current animation, one for each rotation it has been drawn at
+    private final Map<Float, CompletableFuture<@Nullable CropData>> animationBlockCrops = new ConcurrentHashMap<>();
 
     public AreaRenderable(WorldBlockMesh mesh) {
         this.mesh = mesh;
@@ -181,7 +190,7 @@ public class AreaRenderable extends DefaultRenderable<AreaPropertyBundle> implem
         standardStack.translate(-xSize / 2f, -ySize / 2f, -zSize / 2f);
 
         BlockPos minCorner = mesh.bounds.getMinCorner();
-        if (client.player != null) {
+        if (client.player != null && !drawingBlocksOnly) {
             Camera camera = CameraUtil.getCamera();
             Vec3 cameraPosition = camera != null ? camera.position() : client.player.getEyePosition();
             Vec3 particleOffset = Vec3.atLowerCornerOf(minCorner).subtract(cameraPosition);
@@ -200,9 +209,11 @@ public class AreaRenderable extends DefaultRenderable<AreaPropertyBundle> implem
         }
 
         // do this here because the bounds calculation calls a render pass / feature frame, it has to be done before the render pass below is created
-        this.refreshEntities();
-        if (!properties.hideEntities.get()) {
-            this.submitEntities(cameraRenderState, tickDelta, standardStack, nodeStorage);
+        if (!drawingBlocksOnly) {
+            this.refreshEntities();
+            if (!properties.hideEntities.get()) {
+                this.submitEntities(cameraRenderState, tickDelta, standardStack, nodeStorage);
+            }
         }
 
         MeshSectionsToRender blocksToRender = null;
@@ -218,6 +229,65 @@ public class AreaRenderable extends DefaultRenderable<AreaPropertyBundle> implem
         this.mesh.drawItAll(blocksToRender);
 
         WikiRenderer.inAreaRenderDraw = false;
+    }
+
+    /**
+     * Whether cropped exports should be sized to the blocks alone, ignoring entities and particles.
+     */
+    public boolean cropsToBlocksOnly() {
+        return this.getProperties().cropToBlocksOnly.get() && !this.getProperties().hideMesh.get();
+    }
+
+    /**
+     * Draws the area without entities and particles to find the part of the picture the blocks take up.
+     */
+    public CompletableFuture<@Nullable CropData> measureBlockCrop(RenderScreen screen, float tickDelta, long timeSinceCreationMs, int size) {
+        GpuTexture texture;
+        this.drawingBlocksOnly = true;
+        try {
+            texture = RenderableDispatcher.drawIntoTexture(screen, this, tickDelta, timeSinceCreationMs, size);
+        } finally {
+            this.drawingBlocksOnly = false;
+        }
+
+        return RenderableDispatcher.copyTextureIntoImage(texture)
+                .whenComplete((_, _) -> texture.close())
+                .thenApply(image -> {
+                    try (image) {
+                        return ImageCropper.getCropData(image);
+                    }
+                });
+    }
+
+    /**
+     * Called for each animation frame, measures the blocks whenever they are seen from a new angle.
+     */
+    public void trackBlockCrop(RenderScreen screen, float tickDelta, long timeSinceCreationMs, int size) {
+        if (this.drawingBlocksOnly || !this.cropsToBlocksOnly() || this.mesh.getMeshState().isBuildStage) return;
+
+        float rotation = this.getProperties().getUsedRotation();
+        if (!this.animationBlockCrops.containsKey(rotation)) {
+            this.animationBlockCrops.put(rotation, this.measureBlockCrop(screen, tickDelta, timeSinceCreationMs, size));
+        }
+    }
+
+    /**
+     * The crop to use for the whole animation, or null if it should be sized to everything that was drawn.
+     */
+    @Nullable
+    public CropData getAnimationBlockCrop() {
+        if (!this.cropsToBlocksOnly()) return null;
+
+        List<CropData> crops = this.animationBlockCrops.values().stream()
+                .map(future -> future.getNow(null))
+                .filter(Objects::nonNull)
+                .toList();
+        return ImageCropper.union(crops);
+    }
+
+    @Override
+    public void onAnimationStart() {
+        this.animationBlockCrops.clear();
     }
 
     public void reloadEntities() {

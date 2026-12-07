@@ -278,6 +278,7 @@ public class LiveAreaRecorder {
                 return;
             }
             current.startNanos = now;
+            current.area.onAnimationStart();
         }
 
         int dueFrameCount = (int) ((now - current.startNanos) * current.framerate / 1_000_000_000L) + 1;
@@ -309,6 +310,8 @@ public class LiveAreaRecorder {
         if (current.entityOutside) {
             current.framesWithEntitiesOutside.add(index);
         }
+        // before the frame's own copy, so this one is done by the time all frames are
+        current.area.trackBlockCrop(current.screen, 0, current.screen.getTimeSinceCreationMs(), current.resolution);
 
         current.pendingFrames.incrementAndGet();
         CompletableFuture<CropData> frame = RenderableDispatcher.copyTextureIntoImage(texture)
@@ -373,6 +376,9 @@ public class LiveAreaRecorder {
     // frames where something walked out of the area don't widen it, otherwise the picture would stretch to follow
     @Nullable
     private static CropData combinedCrop(Session current) {
+        CropData blockCrop = current.area.getAnimationBlockCrop();
+        if (blockCrop != null) return blockCrop;
+
         List<CropData> crops = IntStream.range(0, current.frames.size())
                 .filter(i -> !current.framesWithEntitiesOutside.contains(i))
                 .mapToObj(i -> current.frames.get(i).join())
