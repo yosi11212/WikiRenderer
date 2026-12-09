@@ -20,7 +20,6 @@ import com.pigicial.wikirenderer.render.particle.ParticleDisplayCondition;
 import com.pigicial.wikirenderer.screen.RenderScreen;
 import com.pigicial.wikirenderer.screen.ScreenSchedulerAndSaver;
 import com.pigicial.wikirenderer.util.Translate;
-import com.pigicial.wikirenderer.util.compatibility.ShaderCheck;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -182,10 +181,6 @@ public class LiveAreaRecorder {
 
         if (saving) {
             Translate.sendMessage("live_recording_still_saving");
-            return false;
-        }
-        if (ShaderCheck.isUsingShaders()) {
-            Translate.sendMessage("live_recording_no_shaders");
             return false;
         }
         if (area.mesh.world.getDelegate() != level) {

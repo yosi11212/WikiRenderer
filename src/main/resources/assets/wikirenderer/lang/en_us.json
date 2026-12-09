@@ -13,7 +13,6 @@
   "gui.wikirenderer.hud.live_recording.saving": "Saving recording...",
   "message.wikirenderer.live_recording_countdown": "Live recording starts in 3 seconds, press %s to stop it",
   "message.wikirenderer.live_recording_no_area": "No area to record, set one up with /wikirender area first",
-  "message.wikirenderer.live_recording_no_shaders": "Live recording does not work with shaders enabled",
   "message.wikirenderer.live_recording_still_saving": "The previous recording is still saving",
   "message.wikirenderer.live_recording_cancelled": "Live recording cancelled",
   "message.wikirenderer.live_recording_saving": "Recording stopped, converting %s frames to %s",

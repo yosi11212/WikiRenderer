@@ -20,6 +20,7 @@ import com.pigicial.wikirenderer.render.OrthographicSort;
 import com.pigicial.wikirenderer.render.area.bounds.MeshBounds;
 import com.pigicial.wikirenderer.render.area.side_view.WalkabilityFilter;
 import com.pigicial.wikirenderer.util.compatibility.EntityCullingCheck;
+import com.pigicial.wikirenderer.util.compatibility.ShaderBypass;
 import com.pigicial.wikirenderer.util.compatibility.ShaderCheck;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
@@ -475,7 +476,12 @@ public class WorldBlockMesh {
 
         this.currentlyFullyBuilding = true;
         if (ShaderCheck.isUsingShaders() || !async) {
-            this.compileMesh();
+            ShaderBypass.begin();
+            try {
+                this.compileMesh();
+            } finally {
+                ShaderBypass.end();
+            }
         } else {
             CompletableFuture.runAsync(this::compileMesh);
         }
@@ -534,8 +540,13 @@ public class WorldBlockMesh {
 
         isAutomaticUpdateScheduled = true;
         if (ShaderCheck.isUsingShaders()) {
-            this.compileOutdatedMeshSections();
-            isAutomaticUpdateScheduled = false;
+            ShaderBypass.begin();
+            try {
+                this.compileOutdatedMeshSections();
+            } finally {
+                ShaderBypass.end();
+                isAutomaticUpdateScheduled = false;
+            }
         } else {
             CompletableFuture.runAsync(() -> {
                 try {
@@ -649,8 +660,13 @@ public class WorldBlockMesh {
         this.orthographicTransparencySorting = WikiRenderer.orthographicSorting;
         if (ShaderCheck.isUsingShaders()) {
             this.sortFuture = CompletableFuture.completedFuture(null);
-            this.reSortMeshSections();
-            this.sortFuture = null;
+            ShaderBypass.begin();
+            try {
+                this.reSortMeshSections();
+            } finally {
+                ShaderBypass.end();
+                this.sortFuture = null;
+            }
         } else {
             this.sortFuture = CompletableFuture.runAsync(this::reSortMeshSections).whenComplete((_, _) -> this.sortFuture = null);
         }

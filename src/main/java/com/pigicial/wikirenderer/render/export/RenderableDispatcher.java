@@ -20,6 +20,7 @@ import com.pigicial.wikirenderer.render.area.side_view.MinimapCalibratorData;
 import com.pigicial.wikirenderer.screen.RenderScreen;
 import com.pigicial.wikirenderer.util.DrawProjectionDataCache;
 import com.pigicial.wikirenderer.util.DrawType;
+import com.pigicial.wikirenderer.util.compatibility.ShaderBypass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import org.jetbrains.annotations.NotNull;
@@ -44,6 +45,15 @@ public class RenderableDispatcher {
     private static RenderTarget previewTarget = null;
 
     public static void drawIntoActiveFramebuffer(DrawType drawType, RenderScreen renderScreen, Renderable<?> renderable, float aspectRatio, float tickDelta, long timeSinceCreationMs, @Nullable Consumer<Matrix4fStack> transformer) {
+        ShaderBypass.begin();
+        try {
+            drawWithoutShaders(drawType, renderScreen, renderable, aspectRatio, tickDelta, timeSinceCreationMs, transformer);
+        } finally {
+            ShaderBypass.end();
+        }
+    }
+
+    private static void drawWithoutShaders(DrawType drawType, RenderScreen renderScreen, Renderable<?> renderable, float aspectRatio, float tickDelta, long timeSinceCreationMs, @Nullable Consumer<Matrix4fStack> transformer) {
         renderable.prepare();
 
         // view matrix = position/rotation/scale of camera
